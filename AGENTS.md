@@ -1,0 +1,1 @@
+Read docs/api.md and docs/integration.md. Keep transport policy in adapters. Run standalone tests and consumer loopback tests. Preserve buffered limits and streaming semantics. Do not publish without approval.
