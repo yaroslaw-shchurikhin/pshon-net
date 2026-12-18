@@ -9,7 +9,21 @@ if not get_option('tests').disable_auto_if(meson.is_subproject()).disabled()
 endif
 
 if get_option('http')
-  pshon_net_http_dep = declare_dependency(dependencies: [pshon_net_dep, dependency('libcurl', version: '>=7.85'), dependency('threads')])
+  thread_args = []
+  if host_machine.system() == 'darwin'
+    cpp = meson.get_compiler('cpp')
+    probe = '''#include <thread>
+  #include <stop_token>
+  int main() { std::jthread worker([](std::stop_token) {}); }'''
+    if not cpp.links(probe, args: ['-std=c++20'], name: 'C++20 cancellation')
+      if not cpp.links(probe, args: ['-std=c++20', '-fexperimental-library'], name: 'libc++ experimental cancellation')
+        error('C++20 jthread and stop_token support is required')
+      endif
+      thread_args = ['-fexperimental-library']
+    endif
+  endif
+  pshon_net_http_dep = declare_dependency(compile_args: thread_args, link_args: thread_args,
+    dependencies: [pshon_net_dep, dependency('libcurl', version: '>=7.85'), dependency('threads')])
   meson.override_dependency('pshon-net-http', pshon_net_http_dep)
   if not get_option('tests').disable_auto_if(meson.is_subproject()).disabled()
     check = executable('http_test', 'tests/http.cpp', dependencies: pshon_net_http_dep)

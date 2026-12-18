@@ -24,8 +24,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Meson and Ninja
         run: python3 -m pip install --break-system-packages meson==1.12.1 ninja || python3 -m pip install meson==1.12.1 ninja
+      - name: Install curl headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
       - name: Configure
-        run: meson setup build
+        run: meson setup build -Dhttp=true
       - name: Build
         run: meson compile -C build
       - name: Test
